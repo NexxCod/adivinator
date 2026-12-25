@@ -1,98 +1,204 @@
-/* Reset básico */
+@font-face {
+    font-family: "Federo";
+    src: url("./fonts/federo.woff2") format("woff2");
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Alegreya Sans";
+    font-weight: 400;
+    src: url("./fonts/alegreya-sans-400.woff2") format("woff2");
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Alegreya Sans";
+    font-weight: 500;
+    src: url("./fonts/alegreya-sans-500.woff2") format("woff2");
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Alegreya Sans";
+    font-weight: 700;
+    src: url("./fonts/alegreya-sans-700.woff2") format("woff2");
+    font-display: swap;
+}
+
+/* Un teatro a oscuras: la única luz es la esfera. Sus colores salen del logo. */
+:root {
+    color-scheme: dark;
+    --telon: #1d0a16;
+    --terciopelo: #4b1733;
+    --campo: #2a0f20;
+    --hueso: #f3e8da;
+    --hueso-tenue: #c9b5b4;
+    --celeste: #9fd0e2;
+    --malva: #7a2f6e;
+    --aviso: #ffc2a8;
+    --titulos: "Federo", "Optima", "Candara", sans-serif;
+    --textos: "Alegreya Sans", "Optima", "Segoe UI", sans-serif;
+    --radio: 120px; /* Radio de la esfera; lo mantiene escena.js */
+}
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
-/* Estilo general */
 body {
-    font-family: 'Arial', sans-serif;
-    background: linear-gradient(135deg, #3a0ca3, #7209b7, #f72585); /* Fondo degradado más armónico */
-    background-attachment: fixed;
-    background-size: cover;
-    color: #fff;
+    background: var(--telon);
+    color: var(--hueso);
+    font: 400 18px/1.4 var(--textos);
+    -webkit-tap-highlight-color: transparent;
+}
+
+#escena {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+}
+
+.sala {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    max-width: 460px;
     min-height: 100vh;
     min-height: 100dvh; /* Se ajusta cuando se abre el teclado */
-    padding-top: 16px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 22px calc(12px + env(safe-area-inset-bottom));
 }
 
-
-
-/* Contenedor principal */
-.container {
-    text-align: center;
-    padding: 25px 20px;
-    background: rgba(255, 255, 255, 0.85); /* Fondo claro con transparencia */
-    border-radius: 16px;
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2); /* Sombra sutil */
-    width: 90%;
-    max-width: 400px;
-    margin: auto; /* Centra sin cortar el título en pantallas bajas */
-    backdrop-filter: blur(8px);
+/* Marca */
+.marca {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
 }
 
-/* Título */
-h1 {
-    font-size: 28px; /* Tamaño del título ajustado */
-    margin-bottom: 15px;
-    color: #3a0ca3; /* Color principal del título */
-    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2); /* Sombra ligera */
-}
-
-/* Logo */
 .logo {
-    display: block;
-    margin: 10px auto 20px;
-    max-width: 120px;
-    width: 100%;
-    height: auto;
-    border-radius: 50%; /* Mantén el estilo redondeado */
-    border: 2px solid #fff; /* Borde decorativo */
+    width: 44px;
+    height: 44px;
     touch-action: manipulation; /* 3 toques abren el tutorial, sin hacer zoom */
 }
 
-/* Texto de instrucción */
-p {
-    font-size: 16px;
-    margin-bottom: 20px;
-    color: #555; /* Color neutro para contraste */
+h1 {
+    font: 400 28px/1 var(--titulos);
 }
 
-/* Campos de entrada */
-input[type="text"] {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 15px;
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 16px;
-    background-color: rgba(255, 255, 255, 0.95); /* Fondo casi sólido */
-    color: #333;
-    outline: none;
-    transition: border-color 0.3s, box-shadow 0.3s;
+/* Esfera */
+.esfera {
+    position: relative;
+    flex: 1 1 auto;
+    display: grid;
+    place-items: center;
+    min-height: 88px;
 }
 
-input[type="text"]:focus {
-    border-color: #7209b7;
-    box-shadow: 0 0 8px rgba(114, 9, 183, 0.4); /* Brillo en foco */
+.respuesta {
+    display: none;
+    place-content: center;
+    width: calc(var(--radio) * 1.56);
+    height: calc(var(--radio) * 1.36);
+    overflow: hidden;
+    font-family: var(--titulos);
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 0 22px rgba(159, 208, 226, 0.75);
 }
 
-/* Campo de petición con el texto falso encima del real */
+.palabra {
+    display: inline-block;
+}
+
+.letra {
+    display: inline-block;
+    animation: emerger 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes emerger {
+    from {
+        opacity: 0;
+        filter: blur(12px);
+        transform: scale(1.5);
+    }
+}
+
+.estado {
+    display: none;
+    place-content: center;
+    min-height: 76px;
+    padding: 14px 8px 0;
+    font-size: 20px;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 0 6px var(--telon), 0 0 14px var(--telon), 0 0 22px var(--telon);
+    overflow-wrap: anywhere;
+}
+
+/* Petición y pregunta */
+.ritual {
+    display: grid;
+    gap: 14px;
+    animation: aparecer 0.5s ease both;
+}
+
+.rotulo {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px 5px;
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.aviso {
+    color: var(--aviso);
+}
+
 .campo {
     position: relative;
-    margin-bottom: 15px;
 }
 
-.campo input[type="text"] {
-    margin-bottom: 0;
-    background-color: #fff; /* Igual al texto falso, para que no se note el cambio */
+.campo input,
+#peticion-visible {
+    border-radius: 14px;
+    background: var(--campo);
+    color: var(--hueso);
+    font: 400 19px/1.3 var(--textos);
 }
 
+.campo input {
+    display: block;
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    border: 1px solid rgba(243, 232, 218, 0.26);
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.campo input::placeholder {
+    color: #a58f98;
+    opacity: 1;
+}
+
+.campo input:focus {
+    border-color: var(--celeste);
+    box-shadow: 0 0 0 3px rgba(159, 208, 226, 0.2);
+}
+
+.campo input[aria-invalid="true"] {
+    border-color: var(--aviso);
+}
+
+/* Texto falso encima del real */
 .campo.secreto input {
     color: transparent;
     -webkit-text-fill-color: transparent;
@@ -107,15 +213,11 @@ input[type="text"]:focus {
     display: none;
     position: absolute;
     inset: 1px; /* Deja a la vista el borde del campo */
-    padding: 0 12px;
+    padding: 0 16px;
     align-items: center;
-    background: #fff; /* Tapa el subrayado que ponen los teclados predictivos */
-    border-radius: 7px;
+    border-radius: 13px;
     overflow: hidden;
     white-space: pre;
-    text-align: left;
-    font-size: 16px;
-    color: #333;
     pointer-events: none;
 }
 
@@ -129,7 +231,7 @@ input[type="text"]:focus {
     flex: none;
     width: 1px;
     height: 1.2em;
-    background: #333;
+    background: var(--hueso);
     animation: parpadeo 1s step-end infinite;
 }
 
@@ -139,180 +241,289 @@ input[type="text"]:focus {
     }
 }
 
-/* Botón de enviar */
-button {
-    padding: 12px 20px;
-    background: linear-gradient(135deg, #7209b7, #f72585);
-    color: #fff;
-    font-weight: bold;
-    font-size: 16px;
-    border: none;
-    border-radius: 8px;
+/* Botones */
+.boton {
+    height: 56px;
+    margin-top: 4px;
+    padding: 0 28px;
+    border: 1px solid transparent;
+    border-radius: 28px;
+    background: var(--hueso);
+    color: var(--telon);
+    font: 400 21px/1 var(--titulos);
     cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
-    transition: transform 0.2s, box-shadow 0.3s;
+    touch-action: manipulation;
+    transition: transform 0.15s, background-color 0.2s;
 }
 
-button:hover {
-    transform: scale(1.05); /* Efecto de aumento */
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+/* En pantallas táctiles el color de "encima" quedaría pegado después de tocar */
+@media (hover: hover) {
+    .boton:hover {
+        background: #fff;
+    }
+
+    .boton-suave:hover,
+    #tutorial .boton:hover {
+        background: var(--terciopelo);
+    }
 }
 
-button:active {
-    transform: scale(0.95); /* Efecto de clic */
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+.boton:active {
+    transform: scale(0.97);
 }
 
-/* Contenedor del loading */
-#loading-container {
+.boton:focus-visible {
+    outline: 2px solid var(--celeste);
+    outline-offset: 3px;
+}
+
+.boton-suave {
     display: none;
-    justify-content: center;
-    align-items: center;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.6); /* Fondo semi-transparente oscuro */
-    z-index: 1000;
-}
-
-.loading-spinner {
-    width: 50px;
-    height: 50px;
-    border: 5px solid rgba(255, 255, 255, 0.3);
-    border-top: 5px solid #f72585;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* Contenedor de la respuesta */
-#response {
-    display: none; /* Oculto inicialmente, no ocupa espacio */
-    margin-top: 30px; /* Espaciado al mostrarse */
-    padding: 15px 20px; /* Espaciado interno */
-    background: rgba(114, 9, 183, 0.1); /* Fondo translúcido */
-    border-left: 4px solid #7209b7; /* Línea decorativa */
-    border-radius: 8px; /* Bordes redondeados */
-    font-size: 16px;
-    color: #3a0ca3;
-    text-align: center;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    opacity: 0; /* Transparente inicialmente */
-    transform: translateY(10px); /* Animación hacia arriba */
-    transition: opacity 0.5s ease, transform 0.5s ease; /* Suave animación */
-}
-
-#response.show {
-    display: block; /* Se hace visible */
-    opacity: 1; /* Totalmente opaco */
-    transform: translateY(0); /* Posición final */
-}
-
-#response strong {
-    color: #3a0ca3;
-    font-size: 18px;
+    align-self: center;
+    border-color: rgba(243, 232, 218, 0.45);
+    background: rgba(29, 10, 22, 0.55);
+    color: var(--hueso);
+    animation: aparecer 0.8s 1.6s ease both; /* Después de leer la respuesta */
 }
 
 .footer {
-    margin-top: 20px; /* Espaciado superior */
-    text-align: center; /* Centra el texto */
-    font-size: 14px; /* Tamaño pequeño */
-    color: rgba(255, 255, 255, 0.7); /* Color blanco translúcido */
-    font-weight: lighter; /* Texto más delgado */
-    background: rgba(0, 0, 0, 0.3); /* Fondo translúcido */
-    padding: 10px 0; /* Espaciado interno */
-    border-top: 1px solid rgba(255, 255, 255, 0.2); /* Línea decorativa arriba */
-    width: 100%; /* Ocupa todo el ancho */
+    padding-top: 14px;
+    color: var(--hueso-tenue);
+    font-size: 15px;
+    text-align: center;
 }
 
-/* Tutorial del truco */
+@keyframes aparecer {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Fases: pedir -> saliendo -> consultar -> revelar */
+[data-fase="saliendo"] .ritual {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.24s;
+}
+
+[data-fase="consultar"] .ritual,
+[data-fase="revelar"] .ritual {
+    display: none;
+}
+
+[data-fase="consultar"] .estado,
+[data-fase="revelar"] .estado,
+[data-fase="revelar"] .respuesta {
+    display: grid;
+}
+
+[data-fase="revelar"] .boton-suave {
+    display: block;
+}
+
+[data-fase="consultar"] .sala::after {
+    content: "";
+    order: 1;
+    height: 60px; /* Lugar del botón, para que la esfera no salte al revelar */
+}
+
+.footer {
+    order: 2;
+}
+
+.solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* Tutorial: un programa de mano */
 #tutorial {
+    width: min(100% - 24px, 440px);
+    max-width: none;
+    max-height: calc(100dvh - 24px);
     margin: auto;
-    width: 90%;
-    max-width: 400px;
-    max-height: 90vh;
-    padding: 24px 20px;
-    border: none;
-    border-radius: 16px;
-    color: #333;
-    line-height: 1.4;
+    padding: 28px 24px 22px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--hueso);
+    color: var(--telon);
+    overflow-y: auto;
 }
 
 #tutorial::backdrop {
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(16, 4, 12, 0.72);
 }
 
 #tutorial h2 {
-    margin-bottom: 10px;
-    color: #3a0ca3;
+    margin-bottom: 6px;
+    font: 400 36px/1.05 var(--titulos);
+    outline: none;
 }
 
-#tutorial p {
-    margin-bottom: 12px;
-}
-
-#tutorial ol {
-    margin: 0 0 12px 22px;
-}
-
+#tutorial p,
 #tutorial li {
     margin-bottom: 8px;
 }
 
-#tutorial dl {
-    margin-bottom: 12px;
-    padding: 12px;
-    border-radius: 8px;
-    background: rgba(114, 9, 183, 0.1);
+#tutorial ol {
+    padding-left: 22px;
 }
 
-#tutorial dt {
-    font-size: 14px;
-    color: #555;
+#tutorial li::marker {
+    font-family: var(--titulos);
+    color: var(--malva);
 }
 
-#tutorial dd + dt {
-    margin-top: 8px;
-}
-
-#tutorial button {
+#tutorial .boton {
     display: block;
-    margin: 0 auto;
+    width: 100%;
+    margin-top: 14px;
+    background: var(--telon);
+    color: var(--hueso);
+}
+
+#tutorial .boton:focus-visible {
+    outline-color: var(--malva);
+}
+
+.demo {
+    margin: 14px 0 16px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--campo);
+    color: var(--hueso);
+}
+
+.demo dt {
+    color: var(--hueso-tenue);
+    font-size: 15px;
+}
+
+.demo dd {
+    height: 1.5em;
+    overflow: hidden;
+    font-size: 19px;
+    line-height: 1.5;
+    white-space: pre;
+}
+
+.demo dd + dt {
+    margin-top: 6px;
+}
+
+#demo-dedos b {
+    color: var(--celeste);
+}
+
+#demo-dedos i {
+    color: #a58f98;
+    font-style: normal;
+}
+
+#demo-pantalla {
+    font-size: 17px;
 }
 
 /* Pantallas bajas, como el celular con el teclado abierto */
 @media (max-height: 560px) {
-    .container {
-        padding: 14px 20px;
+    .sala {
+        padding-top: 8px;
+        padding-bottom: 10px;
     }
 
-    h1 {
-        font-size: 22px;
-        margin-bottom: 6px;
+    [data-fase="pedir"] .marca,
+    [data-fase="saliendo"] .marca,
+    .footer {
+        display: none;
     }
 
-    .logo {
-        max-width: 48px;
-        margin: 0 auto 8px;
+    .ritual {
+        gap: 8px;
     }
 
-    .container > p {
-        font-size: 14px;
-        margin-bottom: 10px;
+    .rotulo {
+        padding-bottom: 2px;
+        font-size: 16px;
     }
 
-    .campo,
-    input[type="text"] {
-        margin-bottom: 10px;
+    .campo input {
+        height: 46px;
+    }
+
+    .boton {
+        height: 48px;
+    }
+
+    .estado {
+        min-height: 48px;
+        padding-top: 4px;
+    }
+}
+
+/* Celular acostado */
+@media (max-height: 560px) and (min-width: 640px) {
+    .sala {
+        max-width: 880px;
+    }
+
+    [data-fase="pedir"] .sala,
+    [data-fase="saliendo"] .sala {
+        flex-direction: row;
+        align-items: center;
+        gap: 28px;
+    }
+
+    [data-fase="pedir"] .esfera,
+    [data-fase="saliendo"] .esfera {
+        align-self: stretch;
+        flex-basis: 0;
+    }
+
+    .ritual {
+        flex: 1.2 1 0;
+    }
+}
+
+/* Sin WebGL: telón y esfera dibujados con CSS */
+.sin-webgl {
+    background: radial-gradient(circle at 50% 35%, var(--terciopelo), var(--telon) 70%) fixed;
+}
+
+.sin-webgl #escena {
+    display: none;
+}
+
+.sin-webgl .esfera::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: calc(var(--radio) * 2);
+    height: calc(var(--radio) * 2);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 32% 24%, #fff 0 5%, transparent 14%),
+        radial-gradient(circle at 50% 50%, #1b1230 30%, transparent 78%),
+        linear-gradient(#86bdd6, var(--malva));
+    box-shadow: 0 0 70px rgba(159, 208, 226, 0.45);
+}
+
+.sin-webgl .respuesta {
+    grid-area: 1 / 1;
+    z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01s !important;
+        animation-delay: 0s !important;
+        transition: none !important;
+    }
+
+    .campo.secreto input:focus + #peticion-visible::after {
+        animation: none;
     }
 }

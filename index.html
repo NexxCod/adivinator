@@ -2,62 +2,100 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#1d0a16">
     <title>Adivinator</title>
+    <link rel="icon" href="./img/logo.png">
     <link rel="stylesheet" href="./styles.css">
 </head>
 
-<body>
-    <div class="container">
-        <h1>Adivinator</h1>
-        <img src="./img/logo.png" alt="logo" class="logo">
-        <p>Escribe tu petición y luego realiza tu pregunta. ¡La respuesta será revelada!</p>
-        <div class="campo">
-            <input type="text" id="input-petition" 
-                   placeholder="Escribe tu petición a Adivinator"
-                   autocorrect="off" 
-                   autocomplete="off" 
-                   autocapitalize="off"
-                   spellcheck="false"
-                   enterkeyhint="next">
-            <!-- Lo que ve el público mientras se escribe la respuesta oculta -->
-            <div id="peticion-visible" aria-hidden="true"></div>
+<body data-fase="pedir">
+    <!-- Telón y esfera (escena.js) -->
+    <canvas id="escena" aria-hidden="true"></canvas>
+
+    <main class="sala">
+        <header class="marca">
+            <img src="./img/logo.png" alt="" class="logo" width="44" height="44">
+            <h1>Adivinator</h1>
+        </header>
+
+        <!-- En la espera dice qué pasa; en la revelación muestra la pregunta -->
+        <p id="estado" class="estado" aria-live="polite"></p>
+
+        <!-- La escena dibuja la esfera donde esté este espacio -->
+        <div id="esfera" class="esfera">
+            <p id="response" class="respuesta">
+                <span id="response-lector" class="solo-lector" role="status"></span>
+                <span id="response-text" aria-hidden="true"></span>
+            </p>
         </div>
-        <input type="text" id="input-question" placeholder="Escribe tu pregunta" enterkeyhint="go">
-        <button id="start-btn">Responder</button>
-        <div id="response"> <!-- Este contenedor debe existir -->
-            <strong>Respuesta:</strong> <span id="response-text"></span>
-        </div>
-    </div>
-    <div id="loading-container" style="display: none;"> <!-- Animación de carga -->
-        <div class="loading-spinner"></div>
-    </div>
-    <footer class="footer">
-        by Marcelo Salinas V.
-    </footer>
+
+        <form id="ritual" class="ritual" novalidate>
+            <div>
+                <div class="rotulo">
+                    <label for="input-petition">Tu petición</label>
+                    <span class="aviso" id="aviso-petition" role="alert"></span>
+                </div>
+                <div class="campo">
+                    <input type="text" id="input-petition"
+                           placeholder="Por favor responde…"
+                           aria-describedby="aviso-petition"
+                           autocorrect="off"
+                           autocomplete="off"
+                           autocapitalize="off"
+                           spellcheck="false"
+                           enterkeyhint="next">
+                    <!-- Lo que ve el público mientras se escribe la respuesta oculta -->
+                    <div id="peticion-visible" aria-hidden="true"></div>
+                </div>
+            </div>
+            <div>
+                <div class="rotulo">
+                    <label for="input-question">Tu pregunta</label>
+                    <span class="aviso" id="aviso-question" role="alert"></span>
+                </div>
+                <div class="campo">
+                    <input type="text" id="input-question"
+                           placeholder="¿Qué quieres saber?"
+                           aria-describedby="aviso-question"
+                           autocomplete="off"
+                           enterkeyhint="go">
+                </div>
+            </div>
+            <button type="submit" id="start-btn" class="boton">Revelar respuesta</button>
+        </form>
+
+        <button type="button" id="otra" class="boton boton-suave">Hacer otra pregunta</button>
+
+        <footer class="footer">by Marcelo Salinas V.</footer>
+    </main>
 
     <!-- Se abre solo la primera vez; después, con 3 toques al logo -->
     <dialog id="tutorial" aria-labelledby="tutorial-titulo">
-        <h2 id="tutorial-titulo">El secreto es tuyo</h2>
-        <p>Adivinator no adivina: la respuesta la escribes tú sin que nadie lo note.</p>
+        <h2 id="tutorial-titulo" tabindex="-1" autofocus>Tras el telón</h2>
+        <p>Adivinator no adivina. La respuesta la escribes tú, y nadie lo nota.</p>
+
+        <dl class="demo">
+            <dt>Tus dedos</dt>
+            <dd id="demo-dedos"></dd>
+            <dt>Lo que todos ven</dt>
+            <dd id="demo-pantalla"></dd>
+        </dl>
+
         <ol>
             <li>Pide que te hagan una pregunta que tú sepas responder.</li>
-            <li>En la petición, escribe un <b>punto</b> y luego la respuesta. En pantalla aparecerá una petición normal.</li>
-            <li>Cierra con otro <b>punto</b> y sigue tecleando lo que sea hasta que la frase se complete.</li>
-            <li>Escribe la pregunta y toca Responder.</li>
+            <li>En la petición, escribe un <b>punto</b> y luego la respuesta, letra por letra.</li>
+            <li>Cierra con otro <b>punto</b> y teclea lo que sea hasta que la frase se complete.</li>
+            <li>Escribe la pregunta y toca Revelar respuesta.</li>
         </ol>
-        <dl>
-            <dt>Tú tecleas</dt>
-            <dd><code>.Polera azul.asdfghjk…</code></dd>
-            <dt>Todos ven</dt>
-            <dd>Por favor responde esta pregunta importante.</dd>
-        </dl>
+
         <p>Si alguien lo intenta sin saber el truco, Adivinator se negará a responder.</p>
-        <p>Para volver a ver esto, toca 3 veces el logo.</p>
-        <button type="button" id="tutorial-cerrar">Entendido</button>
+        <p>Para volver aquí, toca 3 veces el logo.</p>
+        <button type="button" id="tutorial-cerrar" class="boton">Entendido</button>
     </dialog>
 
     <script src="./truco.js"></script>
+    <script src="./escena.js"></script>
     <script src="./main.js"></script>
 </body>
 </html>
