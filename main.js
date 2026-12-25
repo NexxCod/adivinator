@@ -11,6 +11,7 @@ const peticionVisible = document.getElementById("peticion-visible");
 const tutorial = document.getElementById("tutorial");
 const logo = document.querySelector(".logo");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
+const tactil = matchMedia("(pointer: coarse)");
 
 const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
 
@@ -26,23 +27,90 @@ function vibrar(patron) {
 
 /* ---------- Escribir ---------- */
 
-// Mostrar la frase falsa encima de lo que se escribe de verdad.
-// Nunca se modifica el campo mientras se escribe: eso confunde a los teclados
-// predictivos y duplica letras en la respuesta.
+const marca = () => (tactil.matches ? MARCA_OCULTA : MARCA_PUNTO);
+
+// Mostrar la frase falsa encima de lo que se escribe de verdad
 function mostrarPeticion() {
-    const { activo, visible } = leerPeticion(petition.value);
+    const { activo, visible } = leerPeticion(petition.value, marca());
     campoPeticion.classList.toggle("secreto", activo);
     peticionVisible.textContent = activo ? visible : "";
     peticionVisible.scrollLeft = peticionVisible.scrollWidth;
 }
 
-petition.addEventListener("input", mostrarPeticion);
+/* Con pantalla táctil el truco no usa ninguna tecla que se note:
+     mantener el dedo sobre la petición  -> empieza la respuesta oculta
+     dos espacios seguidos               -> la cierran
+   Solo aquí se modifica el campo mientras se escribe. Con el teclado propio es
+   seguro; a un teclado predictivo lo confundiría y duplicaría letras. */
 
-// Si tocan el campo con el truco activo, seguir escribiendo desde el final
-petition.addEventListener("click", () => {
-    if (leerPeticion(petition.value).activo) {
-        petition.setSelectionRange(petition.value.length, petition.value.length);
+const ESPERA_SECRETO = 400;
+let relojSecreto;
+let armado = false;
+let textoPropio = ""; // Lo que ya estaba escrito al armar el truco
+
+function armar(si) {
+    armado = si;
+    textoPropio = si ? petition.value : "";
+    campoPeticion.classList.toggle("armado", si); // Solo cambia el color del cursor
+}
+
+function ponerMarcas() {
+    const texto = petition.value;
+    if (armado) {
+        if (texto.length > textoPropio.length && texto.startsWith(textoPropio)) {
+            petition.value = textoPropio + MARCA_OCULTA + texto.slice(textoPropio.length);
+        }
+        return armar(false);
     }
+    const { activo, cerrada } = leerPeticion(texto, MARCA_OCULTA);
+    if (!activo) return;
+    if (texto.indexOf(MARCA_OCULTA) === texto.length - 1) {
+        // Borró toda la respuesta: el truco sigue listo para empezar de nuevo
+        petition.value = texto.slice(0, -1);
+        armar(true);
+    } else if (!cerrada && /\S {2}$/.test(texto)) {
+        petition.value = texto.slice(0, -1) + MARCA_OCULTA;
+    }
+}
+
+function enfocarPeticion() {
+    petition.focus();
+    petition.setSelectionRange(petition.value.length, petition.value.length);
+}
+
+petition.addEventListener("touchstart", (e) => {
+    if (!tactil.matches) return;
+    e.preventDefault(); // Sin el menú de pegar ni la lupa del sistema
+    clearTimeout(relojSecreto);
+    relojSecreto = setTimeout(() => {
+        enfocarPeticion();
+        if (!leerPeticion(petition.value, MARCA_OCULTA).activo) armar(true);
+        vibrar(25);
+    }, ESPERA_SECRETO);
+}, { passive: false });
+
+petition.addEventListener("touchend", () => {
+    if (!tactil.matches) return;
+    clearTimeout(relojSecreto);
+    if (document.activeElement !== petition) enfocarPeticion();
+});
+petition.addEventListener("touchcancel", () => clearTimeout(relojSecreto));
+
+petition.addEventListener("input", () => {
+    if (tactil.matches) ponerMarcas();
+    mostrarPeticion();
+});
+
+// Al salir del campo la frase se termina sola: nunca queda a medias
+petition.addEventListener("blur", () => {
+    armar(false);
+    petition.value = completarPeticion(petition.value, marca());
+    mostrarPeticion();
+});
+
+// Si hacen clic en el campo con el truco activo, seguir escribiendo desde el final
+petition.addEventListener("click", () => {
+    if (leerPeticion(petition.value, marca()).activo) enfocarPeticion();
 });
 
 // Tecla Enter del teclado: de la petición pasa a la pregunta
@@ -54,6 +122,7 @@ petition.addEventListener("keydown", (e) => {
 });
 
 function avisar(campo, texto) {
+    if (!texto && !campo.hasAttribute("aria-invalid")) return;
     document.getElementById(campo.getAttribute("aria-describedby")).textContent = texto;
     campo.toggleAttribute("aria-invalid", false);
     if (texto) campo.setAttribute("aria-invalid", "true");
@@ -92,14 +161,28 @@ function escribirRespuesta(texto) {
 }
 
 // La letra más grande con la que la respuesta cabe dentro de la esfera
+let cajaMedida = "";
+const medidaCaja = () => `${responseContainer.clientWidth}x${responseContainer.clientHeight}`;
+
 function ajustarRespuesta() {
-    for (let tamano = 46; tamano >= 15; tamano -= 1) {
-        responseContainer.style.fontSize = `${tamano}px`;
-        const cabe = responseContainer.scrollHeight <= responseContainer.clientHeight
-            && responseContainer.scrollWidth <= responseContainer.clientWidth;
-        if (cabe) return;
+    const caja = responseContainer;
+    caja.classList.remove("desborda");
+    caja.classList.add("midiendo"); // Sin animación: a medio camino las letras miden más
+    let tamano = 47;
+    let cabe = false;
+    while (!cabe && tamano > 15) {
+        caja.style.fontSize = `${--tamano}px`;
+        cabe = caja.scrollHeight <= caja.clientHeight && caja.scrollWidth <= caja.clientWidth;
     }
+    caja.classList.remove("midiendo");
+    caja.classList.toggle("desborda", !cabe); // Ni con la letra más chica: se desliza con el dedo
+    cajaMedida = medidaCaja();
 }
+
+// Si la esfera cambia de tamaño, la letra se vuelve a ajustar
+new ResizeObserver(() => {
+    if (document.body.dataset.fase === "revelar" && medidaCaja() !== cajaMedida) ajustarRespuesta();
+}).observe(responseContainer);
 
 async function responder() {
     if (document.body.dataset.fase !== "pedir") return;
@@ -112,7 +195,7 @@ async function responder() {
         return question.focus();
     }
 
-    let texto = leerPeticion(petition.value).respuesta;
+    let texto = leerPeticion(petition.value, marca()).respuesta;
     if (!texto) {
         texto = elegirEvasiva(ultimaEvasiva);
         ultimaEvasiva = texto;
@@ -153,10 +236,6 @@ ritual.addEventListener("submit", (e) => {
     responder();
 });
 
-addEventListener("resize", () => {
-    if (document.body.dataset.fase === "revelar") requestAnimationFrame(ajustarRespuesta);
-});
-
 otra.addEventListener("click", () => {
     escena.energia(0);
     escena.claro(0);
@@ -170,45 +249,50 @@ otra.addEventListener("click", () => {
 
 teclado.conectar(petition, { accion: "Siguiente", alAceptar: () => question.focus(), signos: [",", "."] });
 teclado.conectar(question, { accion: "Revelar", alAceptar: responder, signos: ["¿", "?"] });
-// Con el truco activo no se resaltan las teclas: mostrarían la respuesta
-teclado.discreto = () => document.activeElement === petition && leerPeticion(petition.value).activo;
+teclado.alCambiar = (abierto) => escena.calma(abierto); // Primero la escritura, después el espectáculo
 
 /* ---------- Tutorial ---------- */
 
 // Se abre solo la primera vez, y después con 3 toques seguidos al logo
 const TUTORIAL_VISTO = "adivinator-tutorial-visto";
+const TUTORIAL_VERSION = "2"; // Subirla cuando cambien las instrucciones, para que se vuelva a mostrar
 const demoDedos = document.getElementById("demo-dedos");
 const demoPantalla = document.getElementById("demo-pantalla");
 const DEMO_RESPUESTA = "Polera azul";
-const DEMO_TECLAS = `.${DEMO_RESPUESTA}.asdfghjkl`.padEnd(46, "asdfghjkl");
+const demoTeclas = () => {
+    const inicio = tactil.matches ? `${MARCA_OCULTA}${DEMO_RESPUESTA} ` : `.${DEMO_RESPUESTA}`;
+    return (inicio + marca()).padEnd(46, "asdfghjkl");
+};
 let relojDemo;
 
 function pintarDemo(n) {
-    const tecleado = DEMO_TECLAS.slice(0, n);
+    const tecleado = demoTeclas().slice(0, n);
+    const corte = DEMO_RESPUESTA.length + (tactil.matches ? 1 : 2);
     const secreto = document.createElement("b");
     const relleno = document.createElement("i");
-    secreto.textContent = tecleado.slice(0, DEMO_RESPUESTA.length + 2);
-    relleno.textContent = tecleado.slice(DEMO_RESPUESTA.length + 2);
+    secreto.textContent = tecleado.slice(0, corte).replace(MARCA_OCULTA, "");
+    // Los dos espacios que cierran se muestran como puntos altos, para que se vean
+    relleno.textContent = tecleado.slice(corte).replace(` ${MARCA_OCULTA}`, "··").replace(/^ $/, "·");
     demoDedos.replaceChildren(secreto, relleno);
-    demoPantalla.textContent = leerPeticion(tecleado).visible;
+    demoPantalla.textContent = leerPeticion(tecleado, marca()).visible;
 }
 
 function animarDemo(n = 0) {
     pintarDemo(n);
-    const final = n >= DEMO_TECLAS.length;
+    const final = n >= demoTeclas().length;
     relojDemo = setTimeout(() => animarDemo(final ? 0 : n + 1), final ? 2200 : 120);
 }
 
 function abrirTutorial() {
     tutorial.showModal();
     clearTimeout(relojDemo);
-    if (sinMovimiento.matches) pintarDemo(DEMO_TECLAS.length);
+    if (sinMovimiento.matches) pintarDemo(demoTeclas().length);
     else animarDemo();
 }
 
 function tutorialVisto() {
     try {
-        return localStorage.getItem(TUTORIAL_VISTO) === "si";
+        return localStorage.getItem(TUTORIAL_VISTO) === TUTORIAL_VERSION;
     } catch {
         return false; // Sin almacenamiento disponible, se muestra igual
     }
@@ -218,7 +302,7 @@ document.getElementById("tutorial-cerrar").addEventListener("click", () => tutor
 tutorial.addEventListener("close", () => {
     clearTimeout(relojDemo);
     try {
-        localStorage.setItem(TUTORIAL_VISTO, "si");
+        localStorage.setItem(TUTORIAL_VISTO, TUTORIAL_VERSION);
     } catch {
         // Sin almacenamiento, volverá a aparecer la próxima vez
     }

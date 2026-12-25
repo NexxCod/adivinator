@@ -112,6 +112,11 @@ h1 {
     text-shadow: 0 0 22px rgba(159, 208, 226, 0.75);
 }
 
+.respuesta.desborda {
+    place-content: start center;
+    overflow-y: auto;
+}
+
 .palabra {
     display: inline-block;
 }
@@ -119,6 +124,10 @@ h1 {
 .letra {
     display: inline-block;
     animation: emerger 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.midiendo .letra {
+    animation: none;
 }
 
 @keyframes emerger {
@@ -196,6 +205,11 @@ h1 {
 
 .campo input[aria-invalid="true"] {
     border-color: var(--aviso);
+}
+
+/* Truco listo: la única seña es el color del cursor */
+.campo.armado input {
+    caret-color: var(--celeste);
 }
 
 /* Texto falso encima del real */
@@ -389,6 +403,21 @@ h1 {
     outline-color: var(--malva);
 }
 
+/* El truco se hace distinto con los dedos y con un teclado de verdad */
+#tutorial .con-dedos {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    #tutorial .con-dedos {
+        display: block;
+    }
+
+    #tutorial .con-teclas {
+        display: none;
+    }
+}
+
 .demo {
     margin: 14px 0 16px;
     padding: 14px 16px;
@@ -429,7 +458,7 @@ h1 {
 
 /* Teclado propio (teclado.js) */
 #teclado {
-    --alto-tecla: 52px;
+    --alto-tecla: 57px;
     position: fixed;
     inset: auto 0 0;
     padding: 6px 3px calc(8px + env(safe-area-inset-bottom));
@@ -441,6 +470,8 @@ h1 {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    contain: layout style;
+    will-change: transform; /* Capa propia: escribir no repinta el resto */
 }
 
 .con-teclado #teclado {
@@ -480,10 +511,6 @@ h1 {
     border-radius: 8px;
     background: #3a182c;
     pointer-events: none;
-}
-
-.tecla.pulsada span {
-    background: #6b3553;
 }
 
 .tecla[data-tilde] span::after {
@@ -561,9 +588,15 @@ h1 {
     display: none;
 }
 
-@media (max-height: 700px) {
+@media (max-height: 780px) {
     #teclado {
-        --alto-tecla: 46px;
+        --alto-tecla: 53px;
+    }
+}
+
+@media (max-height: 660px) {
+    #teclado {
+        --alto-tecla: 48px;
     }
 }
 

@@ -6,6 +6,7 @@
 //   escena.pulso()        destello breve, uno por cada tecla
 //   escena.energia(0..1)  qué tan agitada está la niebla
 //   escena.claro(0..1)    abre la niebla para leer la respuesta
+//   escena.calma(si)      dibuja menos, para que el teclado responda al instante
 
 const escena = (() => {
     const VERTICES = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
@@ -117,7 +118,7 @@ void main() {
     const espacio = document.getElementById("esfera");
     const quieto = matchMedia("(prefers-reduced-motion: reduce)");
     const actual = { x: 0, y: 0, r: 0, energia: 0, claro: 0, pulso: 0, t: 40 };
-    const meta = { energia: 0, claro: 0 };
+    const meta = { energia: 0, claro: 0, calma: false };
     let gl, u, calidad = Math.min(devicePixelRatio || 1, 1.5);
 
     function rendirse() {
@@ -167,7 +168,9 @@ void main() {
         requestAnimationFrame(cuadro);
         const dt = Math.min((ahora - antes) / 1000, 0.1);
         const enReposo = !meta.energia && !meta.claro && actual.pulso < 0.02 && actual.energia < 0.02;
-        if (enReposo && dt < 0.03) return; // En reposo basta con 30 cuadros por segundo
+        // Escribiendo bastan unos 20 cuadros por segundo; en reposo, 30
+        const minimo = meta.calma ? 0.048 : enReposo ? 0.03 : 0;
+        if (dt < minimo) return;
         antes = ahora;
 
         const m = destino();
@@ -188,13 +191,14 @@ void main() {
         if (!gl) return;
 
         // Si el teléfono no da abasto, bajar la resolución antes que la fluidez
-        lentos = dt > 0.045 ? lentos + 1 : Math.max(0, lentos - 1);
-        if (lentos > 20 && calidad > 0.7) {
+        if (!minimo) lentos = dt > 0.028 ? lentos + 1 : Math.max(0, lentos - 1);
+        if (lentos > 24 && calidad > 0.7) {
             calidad *= 0.8;
             lentos = 0;
         }
 
-        const ancho = Math.round(lienzo.clientWidth * calidad), alto = Math.round(lienzo.clientHeight * calidad);
+        const nitidez = meta.calma ? Math.min(calidad, 0.8) : calidad;
+        const ancho = Math.round(lienzo.clientWidth * nitidez), alto = Math.round(lienzo.clientHeight * nitidez);
         if (lienzo.width !== ancho || lienzo.height !== alto) {
             lienzo.width = ancho;
             lienzo.height = alto;
@@ -203,7 +207,7 @@ void main() {
         const flota = quieto.matches ? 0 : Math.sin(ahora / 1700) * 4 * (1 - actual.claro);
         gl.uniform2f(u.uRes, ancho, alto);
         gl.uniform2f(u.uC, actual.x, actual.y + flota);
-        gl.uniform1f(u.uDpr, calidad);
+        gl.uniform1f(u.uDpr, nitidez);
         gl.uniform1f(u.uT, actual.t);
         gl.uniform1f(u.uR, Math.max(actual.r, 1));
         gl.uniform1f(u.uEnergia, actual.energia);
@@ -219,5 +223,6 @@ void main() {
         pulso() { actual.pulso = Math.min(1, actual.pulso + 0.6); },
         energia(v) { meta.energia = v; },
         claro(v) { meta.claro = v; },
+        calma(v) { meta.calma = v; },
     };
 })();

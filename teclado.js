@@ -9,7 +9,10 @@
 //     accion     texto de la tecla principal ("Siguiente", "Revelar")
 //     alAceptar  qué hacer al tocarla
 //     signos     las dos teclas a los lados del espacio
-//   teclado.discreto = () => true   no resaltar la tecla tocada
+//   teclado.alCambiar = (abierto) => {}
+//
+// Las teclas nunca se iluminan: mostrarían la respuesta, y si solo se apagaran
+// durante el truco se notaría la diferencia.
 
 const teclado = (() => {
     const FILAS = {
@@ -79,6 +82,7 @@ const teclado = (() => {
 
     function mostrarPagina(nombre) {
         for (const [n, pagina] of Object.entries(paginas)) pagina.hidden = n !== nombre;
+        medirTeclas();
     }
 
     function ponerMayus(estado) {
@@ -146,6 +150,28 @@ const teclado = (() => {
         cambiar(letra === letra.toUpperCase() ? tilde.toUpperCase() : tilde, fin - 1, fin);
     }
 
+    // La tecla más cercana al toque: entre dos teclas, o apenas fuera de una,
+    // también cuenta. Escribiendo rápido casi nunca se le acierta al centro.
+    let mapa = [];
+    function medirTeclas() {
+        const base = panel.getBoundingClientRect();
+        mapa = [...panel.querySelectorAll(".pagina:not([hidden]) .tecla")].map((tecla) => {
+            const c = tecla.getBoundingClientRect();
+            return { tecla, x0: c.left - base.left, x1: c.right - base.left, y0: c.top - base.top, y1: c.bottom - base.top };
+        });
+    }
+
+    function teclaEn(clientX, clientY) {
+        const base = panel.getBoundingClientRect();
+        const x = clientX - base.left, y = clientY - base.top;
+        let mejor = null, menor = Infinity;
+        for (const { tecla, x0, x1, y0, y1 } of mapa) {
+            const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+            if (d < menor) [mejor, menor] = [tecla, d];
+        }
+        return mejor;
+    }
+
     function soltar(dedo) {
         clearTimeout(apretadas.get(dedo));
         apretadas.delete(dedo);
@@ -161,17 +187,13 @@ const teclado = (() => {
 
     panel.addEventListener("pointerdown", (e) => {
         e.preventDefault(); // El campo no pierde el foco
-        const tecla = e.target.closest(".tecla");
-        if (!tecla || !campo) return;
+        if (!campo) return;
+        const tecla = teclaEn(e.clientX, e.clientY);
         tocar(tecla);
         if (!campo) return;
         if (tecla.dataset.tecla === "borrar") repetirBorrar(e.pointerId, ESPERA_BORRAR);
         else if (tecla.dataset.tilde) {
             apretadas.set(e.pointerId, setTimeout(() => campo && ponerTilde(tecla), ESPERA_TILDE));
-        }
-        if (!teclado.discreto()) {
-            tecla.classList.add("pulsada");
-            setTimeout(() => tecla.classList.remove("pulsada"), 110);
         }
     });
     for (const fin of ["pointerup", "pointercancel"]) addEventListener(fin, (e) => soltar(e.pointerId));
@@ -189,6 +211,7 @@ const teclado = (() => {
         document.body.style.setProperty("--teclado", `${alto}px`);
         document.body.classList.toggle("con-teclado", Boolean(campo));
         document.body.classList.toggle("bajo", innerHeight - alto <= 560);
+        medirTeclas();
     }
 
     function abrir(nuevo) {
@@ -206,18 +229,20 @@ const teclado = (() => {
         ponerMayus("no");
         mayusAutomatica();
         medir();
+        teclado.alCambiar(true);
     }
 
     function cerrar() {
         campo = null;
         for (const dedo of [...apretadas.keys()]) soltar(dedo);
         medir();
+        teclado.alCambiar(false);
     }
 
     panel.id = "teclado";
     for (const nombre of Object.keys(FILAS)) panel.append(paginas[nombre] = crearPagina(nombre));
-    mostrarPagina("letras");
     document.body.append(panel);
+    mostrarPagina("letras");
     addEventListener("resize", medir);
     medir();
 
@@ -230,7 +255,7 @@ const teclado = (() => {
     tactil.addEventListener("change", usarPropio);
 
     return {
-        discreto: () => false,
+        alCambiar() {},
         conectar(c, opciones) {
             conectados.set(c, opciones);
             usarPropio();

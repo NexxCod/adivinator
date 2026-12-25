@@ -1,14 +1,15 @@
 // Pruebas de la lógica del truco. Se corren con: node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { leerPeticion, elegirEvasiva, EVASIVAS } = require("./truco.js");
+const { leerPeticion, completarPeticion, elegirEvasiva, EVASIVAS, MARCA_OCULTA } = require("./truco.js");
 
 const FRASE = "Por favor responde esta pregunta importante.";
 
 test("sin punto, el texto se ve tal cual y no hay respuesta oculta", () => {
-    assert.deepEqual(leerPeticion("Hola Adivinator"), {
-        activo: false, visible: "Hola Adivinator", respuesta: "",
-    });
+    const r = leerPeticion("Hola Adivinator");
+    assert.equal(r.activo, false);
+    assert.equal(r.visible, "Hola Adivinator");
+    assert.equal(r.respuesta, "");
 });
 
 test("cada tecla después del punto muestra una letra de la frase", () => {
@@ -53,6 +54,47 @@ test("si el texto propio es el comienzo de la frase, se completa desde ahí", ()
 
 test("la respuesta sale sin espacios sobrantes y con mayúscula inicial", () => {
     assert.equal(leerPeticion(". una polera azul .").respuesta, "Una polera azul");
+});
+
+/* Pantallas táctiles: la marca es invisible y no la escribe el usuario */
+
+const M = MARCA_OCULTA;
+
+test("la marca oculta no muestra nada por sí sola", () => {
+    assert.equal(leerPeticion(M, M).visible, "");
+    assert.equal(leerPeticion(M + "R", M).visible, "P");
+    assert.equal(leerPeticion(M + "Rojo", M).visible, "Por ");
+});
+
+test("con la marca oculta, los puntos son parte de la respuesta", () => {
+    const larga = "Estás pensando en la playa. Quieres ir con el Dr. Pérez, son $3.500.";
+    assert.equal(leerPeticion(M + larga + M + "asdf", M).respuesta, larga);
+});
+
+test("con la marca oculta, un punto común no activa el truco", () => {
+    const r = leerPeticion("Hola. Dime la verdad", M);
+    assert.equal(r.activo, false);
+    assert.equal(r.visible, "Hola. Dime la verdad");
+});
+
+test("la frase alcanza para respuestas de más de 200 letras", () => {
+    for (let n = 1; n <= 240; n++) {
+        assert.equal(leerPeticion(M + "a".repeat(n), M).visible.length, n);
+    }
+});
+
+test("al cerrar, la frase termina en la oración que está en curso", () => {
+    const r = leerPeticion(M + "a".repeat(60) + M + "x".repeat(300), M);
+    assert.ok(r.visible.endsWith("solo tú puedes ver."), r.visible);
+});
+
+test("completar termina la frase sin cambiar la respuesta", () => {
+    for (const [texto, marca] of [[M + "Rojo", M], [M + "Rojo " + M + "as", M], [".Rojo", "."], [".Rojo.a", "."]]) {
+        const r = leerPeticion(completarPeticion(texto, marca), marca);
+        assert.equal(r.visible, FRASE);
+        assert.equal(r.respuesta, "Rojo");
+    }
+    assert.equal(completarPeticion("Hola", M), "Hola");
 });
 
 test("la evasiva nunca repite la anterior", () => {
