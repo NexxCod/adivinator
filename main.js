@@ -4,76 +4,105 @@ const boton = document.getElementById("start-btn");
 const respuesta = document.getElementById("response-text");
 const responseContainer = document.getElementById("response");
 const loadingContainer = document.getElementById("loading-container");
+const campoPeticion = petition.parentElement;
+const peticionVisible = document.getElementById("peticion-visible");
+const tutorial = document.getElementById("tutorial");
+const logo = document.querySelector(".logo");
 
-let fakeText = "Por favor responde esta pregunta importante."; // Texto falso predefinido
-let fakeIndex = 0; // Índice del texto falso
-let answer = ""; // Respuesta oculta
-let capturingHiddenAnswer = false; // Estado de captura
-let visibleText = ""; // Parte visible del texto antes del punto
-let previousValue = ""; // Almacena el valor anterior del campo
-let defaultAnswer = "No logro visualizar la respuesta..."
+let cargando = false; // Evita responder dos veces a la misma pregunta
+let ultimaEvasiva = "";
 
-// Manejar entrada de texto (compatible con móviles y PC)
-petition.addEventListener("input", () => {
-    const currentValue = petition.value;
+// Mostrar la frase falsa encima de lo que se escribe de verdad.
+// Nunca se modifica el campo mientras se escribe: eso confunde a los teclados
+// predictivos y duplica letras en la respuesta.
+function mostrarPeticion() {
+    const { activo, visible } = leerPeticion(petition.value);
+    campoPeticion.classList.toggle("secreto", activo);
+    peticionVisible.textContent = activo ? visible : "";
+    peticionVisible.scrollLeft = peticionVisible.scrollWidth;
+}
 
-    // Detectar el punto y activar el modo de captura
-    if (!capturingHiddenAnswer && currentValue.includes(".")) {
-        capturingHiddenAnswer = true;
-        fakeIndex = 0; // Reinicia el índice del texto falso
-        visibleText = currentValue.split(".")[0]; // Guarda el texto antes del punto
-        previousValue = visibleText; // Establece el texto visible como el anterior
-        petition.value = visibleText; // Restablece solo el texto visible
-        return; // Salir aquí, ya que el punto no debe añadirse a la respuesta
-    }
+petition.addEventListener("input", mostrarPeticion);
 
-    // Si estamos en modo de captura
-    if (capturingHiddenAnswer) {
-        const expectedText = visibleText + fakeText.slice(0, fakeIndex); // Texto esperado en el campo
-        if (currentValue.length < expectedText.length) {
-            // Si el valor actual es menor, detectamos un borrado (Backspace)
-            if (answer.length > 0) {
-                answer = answer.slice(0, -1);
-                if (fakeIndex > 0) fakeIndex--;
-            }
-        } else {
-            // Si se ingresaron nuevos caracteres
-            const inputChar = currentValue.replace(expectedText, ""); // Detecta cambios precisos
-            if (inputChar.length > 0) {
-                answer += inputChar;
-                if (fakeIndex < fakeText.length) fakeIndex++;
-            }
-        }
-
-        // Actualizar el campo visible con texto falso
-        petition.value = visibleText + fakeText.slice(0, fakeIndex);
-        previousValue = petition.value; // Actualiza el valor anterior
+// Si tocan el campo con el truco activo, seguir escribiendo desde el final
+petition.addEventListener("click", () => {
+    if (leerPeticion(petition.value).activo) {
+        petition.setSelectionRange(petition.value.length, petition.value.length);
     }
 });
 
-// Manejar el botón de respuesta
-boton.addEventListener("click", () => {
-    // Mostrar el loading
+function responder() {
+    if (cargando) return;
+    cargando = true;
+
+    document.activeElement.blur(); // Cierra el teclado para que se vea la respuesta
     loadingContainer.style.display = "flex";
     responseContainer.classList.remove("show"); // Asegura que la respuesta esté oculta
 
     setTimeout(() => {
-        // Ocultar el loading y mostrar la respuesta
-        loadingContainer.style.display = "none";
-        responseContainer.classList.add("show"); // Muestra la respuesta con animación
-
-        // Mostrar la respuesta adecuada
-        if (capturingHiddenAnswer && answer.length > 0) {
-            respuesta.textContent = answer;
-        } else {
-            respuesta.textContent = defaultAnswer;
+        let texto = leerPeticion(petition.value).respuesta;
+        if (!texto) {
+            texto = elegirEvasiva(ultimaEvasiva);
+            ultimaEvasiva = texto;
         }
+        respuesta.textContent = texto;
 
-        // Reiniciar campos y variables
+        // Ocultar el loading y mostrar la respuesta con animación
+        loadingContainer.style.display = "none";
+        responseContainer.classList.add("show");
+        responseContainer.scrollIntoView({ block: "nearest" });
+
+        // Reiniciar campos
         petition.value = "";
         question.value = "";
-        answer = "";
-        capturingHiddenAnswer = false;
-        previousValue = "";
+        mostrarPeticion();
+        cargando = false;
     }, 2000); // Espera de 2 segundos para el loading
+}
+
+boton.addEventListener("click", responder);
+
+// Tecla Enter del teclado: de la petición a la pregunta, y de ahí a responder
+petition.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault(); // Que el mismo Enter no llegue al otro campo
+        question.focus();
+    }
 });
+question.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) responder();
+});
+
+// Tutorial: solo la primera vez, y después con 3 toques seguidos al logo
+const TUTORIAL_VISTO = "adivinator-tutorial-visto";
+
+function tutorialVisto() {
+    try {
+        return localStorage.getItem(TUTORIAL_VISTO) === "si";
+    } catch {
+        return false; // Sin almacenamiento disponible, se muestra igual
+    }
+}
+
+document.getElementById("tutorial-cerrar").addEventListener("click", () => tutorial.close());
+tutorial.addEventListener("close", () => {
+    try {
+        localStorage.setItem(TUTORIAL_VISTO, "si");
+    } catch {
+        // Sin almacenamiento, volverá a aparecer la próxima vez
+    }
+});
+
+let toques = 0;
+let relojToques;
+logo.addEventListener("click", () => {
+    toques++;
+    clearTimeout(relojToques);
+    relojToques = setTimeout(() => { toques = 0; }, 600);
+    if (toques === 3) {
+        toques = 0;
+        tutorial.showModal();
+    }
+});
+
+if (!tutorialVisto()) tutorial.showModal();

@@ -13,10 +13,11 @@ body {
     background-size: cover;
     color: #fff;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-    height: 100vh;
-    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh; /* Se ajusta cuando se abre el teclado */
+    padding-top: 16px;
 }
 
 
@@ -30,6 +31,7 @@ body {
     box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2); /* Sombra sutil */
     width: 90%;
     max-width: 400px;
+    margin: auto; /* Centra sin cortar el título en pantallas bajas */
     backdrop-filter: blur(8px);
 }
 
@@ -50,6 +52,7 @@ h1 {
     height: auto;
     border-radius: 50%; /* Mantén el estilo redondeado */
     border: 2px solid #fff; /* Borde decorativo */
+    touch-action: manipulation; /* 3 toques abren el tutorial, sin hacer zoom */
 }
 
 /* Texto de instrucción */
@@ -66,6 +69,7 @@ input[type="text"] {
     margin-bottom: 15px;
     border: 1px solid rgba(0, 0, 0, 0.2);
     border-radius: 8px;
+    font-family: inherit;
     font-size: 16px;
     background-color: rgba(255, 255, 255, 0.95); /* Fondo casi sólido */
     color: #333;
@@ -76,6 +80,63 @@ input[type="text"] {
 input[type="text"]:focus {
     border-color: #7209b7;
     box-shadow: 0 0 8px rgba(114, 9, 183, 0.4); /* Brillo en foco */
+}
+
+/* Campo de petición con el texto falso encima del real */
+.campo {
+    position: relative;
+    margin-bottom: 15px;
+}
+
+.campo input[type="text"] {
+    margin-bottom: 0;
+    background-color: #fff; /* Igual al texto falso, para que no se note el cambio */
+}
+
+.campo.secreto input {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: transparent;
+}
+
+.campo.secreto input::selection {
+    background: transparent;
+}
+
+#peticion-visible {
+    display: none;
+    position: absolute;
+    inset: 1px; /* Deja a la vista el borde del campo */
+    padding: 0 12px;
+    align-items: center;
+    background: #fff; /* Tapa el subrayado que ponen los teclados predictivos */
+    border-radius: 7px;
+    overflow: hidden;
+    white-space: pre;
+    text-align: left;
+    font-size: 16px;
+    color: #333;
+    pointer-events: none;
+}
+
+.campo.secreto #peticion-visible {
+    display: flex;
+}
+
+/* Cursor falso, siempre al final de la frase */
+.campo.secreto input:focus + #peticion-visible::after {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 1.2em;
+    background: #333;
+    animation: parpadeo 1s step-end infinite;
+}
+
+@keyframes parpadeo {
+    50% {
+        opacity: 0;
+    }
 }
 
 /* Botón de enviar */
@@ -171,8 +232,87 @@ button:active {
     background: rgba(0, 0, 0, 0.3); /* Fondo translúcido */
     padding: 10px 0; /* Espaciado interno */
     border-top: 1px solid rgba(255, 255, 255, 0.2); /* Línea decorativa arriba */
-    position: fixed; /* Fijado al final de la pantalla */
-    bottom: 0;
     width: 100%; /* Ocupa todo el ancho */
-    z-index: 1000; /* Asegura que esté encima de otros elementos */
+}
+
+/* Tutorial del truco */
+#tutorial {
+    margin: auto;
+    width: 90%;
+    max-width: 400px;
+    max-height: 90vh;
+    padding: 24px 20px;
+    border: none;
+    border-radius: 16px;
+    color: #333;
+    line-height: 1.4;
+}
+
+#tutorial::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+#tutorial h2 {
+    margin-bottom: 10px;
+    color: #3a0ca3;
+}
+
+#tutorial p {
+    margin-bottom: 12px;
+}
+
+#tutorial ol {
+    margin: 0 0 12px 22px;
+}
+
+#tutorial li {
+    margin-bottom: 8px;
+}
+
+#tutorial dl {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(114, 9, 183, 0.1);
+}
+
+#tutorial dt {
+    font-size: 14px;
+    color: #555;
+}
+
+#tutorial dd + dt {
+    margin-top: 8px;
+}
+
+#tutorial button {
+    display: block;
+    margin: 0 auto;
+}
+
+/* Pantallas bajas, como el celular con el teclado abierto */
+@media (max-height: 560px) {
+    .container {
+        padding: 14px 20px;
+    }
+
+    h1 {
+        font-size: 22px;
+        margin-bottom: 6px;
+    }
+
+    .logo {
+        max-width: 48px;
+        margin: 0 auto 8px;
+    }
+
+    .container > p {
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .campo,
+    input[type="text"] {
+        margin-bottom: 10px;
+    }
 }

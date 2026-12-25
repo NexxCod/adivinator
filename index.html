@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <title>Adivinator</title>
     <link rel="stylesheet" href="./styles.css">
 </head>
@@ -12,12 +12,18 @@
         <h1>Adivinator</h1>
         <img src="./img/logo.png" alt="logo" class="logo">
         <p>Escribe tu petición y luego realiza tu pregunta. ¡La respuesta será revelada!</p>
-        <input type="text" id="input-petition" 
-               placeholder="Escribe tu petición a Adivinator"
-               autocorrect="off" 
-               autocomplete="off" 
-               autocapitalize="off">
-        <input type="text" id="input-question" placeholder="Escribe tu pregunta">
+        <div class="campo">
+            <input type="text" id="input-petition" 
+                   placeholder="Escribe tu petición a Adivinator"
+                   autocorrect="off" 
+                   autocomplete="off" 
+                   autocapitalize="off"
+                   spellcheck="false"
+                   enterkeyhint="next">
+            <!-- Lo que ve el público mientras se escribe la respuesta oculta -->
+            <div id="peticion-visible" aria-hidden="true"></div>
+        </div>
+        <input type="text" id="input-question" placeholder="Escribe tu pregunta" enterkeyhint="go">
         <button id="start-btn">Responder</button>
         <div id="response"> <!-- Este contenedor debe existir -->
             <strong>Respuesta:</strong> <span id="response-text"></span>
@@ -29,8 +35,29 @@
     <footer class="footer">
         by Marcelo Salinas V.
     </footer>
-    
 
+    <!-- Se abre solo la primera vez; después, con 3 toques al logo -->
+    <dialog id="tutorial" aria-labelledby="tutorial-titulo">
+        <h2 id="tutorial-titulo">El secreto es tuyo</h2>
+        <p>Adivinator no adivina: la respuesta la escribes tú sin que nadie lo note.</p>
+        <ol>
+            <li>Pide que te hagan una pregunta que tú sepas responder.</li>
+            <li>En la petición, escribe un <b>punto</b> y luego la respuesta. En pantalla aparecerá una petición normal.</li>
+            <li>Cierra con otro <b>punto</b> y sigue tecleando lo que sea hasta que la frase se complete.</li>
+            <li>Escribe la pregunta y toca Responder.</li>
+        </ol>
+        <dl>
+            <dt>Tú tecleas</dt>
+            <dd><code>.Polera azul.asdfghjk…</code></dd>
+            <dt>Todos ven</dt>
+            <dd>Por favor responde esta pregunta importante.</dd>
+        </dl>
+        <p>Si alguien lo intenta sin saber el truco, Adivinator se negará a responder.</p>
+        <p>Para volver a ver esto, toca 3 veces el logo.</p>
+        <button type="button" id="tutorial-cerrar">Entendido</button>
+    </dialog>
+
+    <script src="./truco.js"></script>
     <script src="./main.js"></script>
 </body>
 </html>
