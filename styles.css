@@ -427,62 +427,212 @@ h1 {
     font-size: 17px;
 }
 
-/* Pantallas bajas, como el celular con el teclado abierto */
-@media (max-height: 560px) {
-    .sala {
-        padding-top: 8px;
-        padding-bottom: 10px;
-    }
+/* Teclado propio (teclado.js) */
+#teclado {
+    --alto-tecla: 52px;
+    position: fixed;
+    inset: auto 0 0;
+    padding: 6px 3px calc(8px + env(safe-area-inset-bottom));
+    /* Apenas translúcido: con un fondo opaco, Chrome deja sin pintar parte del telón */
+    background: rgba(20, 6, 16, 0.94);
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform 0.22s ease-out, visibility 0.22s;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
 
-    [data-fase="pedir"] .marca,
-    [data-fase="saliendo"] .marca,
-    .footer {
-        display: none;
-    }
+.con-teclado #teclado {
+    visibility: visible;
+    transform: none;
+}
 
-    .ritual {
-        gap: 8px;
-    }
+.pagina {
+    max-width: 620px;
+    margin: 0 auto;
+}
 
-    .rotulo {
-        padding-bottom: 2px;
-        font-size: 16px;
-    }
+.fila-teclas {
+    display: flex;
+    justify-content: center;
+}
 
-    .campo input {
-        height: 46px;
-    }
+/* La tecla ocupa también el espacio entre teclas, así ningún toque se pierde */
+.tecla {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 10%;
+    height: var(--alto-tecla);
+    padding: 3px 2.5px;
+    border: 0;
+    background: none;
+    color: var(--hueso);
+    font: 400 23px/1 var(--textos);
+    touch-action: none;
+}
 
-    .boton {
-        height: 48px;
-    }
+.tecla span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    border-radius: 8px;
+    background: #3a182c;
+    pointer-events: none;
+}
 
-    .estado {
-        min-height: 48px;
-        padding-top: 4px;
+.tecla.pulsada span {
+    background: #6b3553;
+}
+
+.tecla[data-tilde] span::after {
+    content: "´";
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    color: var(--hueso-tenue);
+    font-size: 15px;
+}
+
+.en-mayus .pagina:first-child .tecla:not(.funcion, .aceptar) span {
+    text-transform: uppercase;
+}
+
+.tecla.funcion {
+    flex-grow: 1.5;
+    max-width: 15%;
+    font-size: 18px;
+}
+
+.tecla.funcion span {
+    background: #26101d;
+}
+
+.tecla.media {
+    max-width: 14%;
+}
+
+.tecla svg {
+    width: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.en-mayus [data-tecla="mayus"] path {
+    fill: currentColor;
+}
+
+.mayus-fija [data-tecla="mayus"] span {
+    box-shadow: inset 0 -3px var(--celeste);
+}
+
+.tecla.espacio {
+    flex-grow: 4;
+    max-width: none;
+}
+
+.tecla.aceptar {
+    flex-grow: 2.6;
+    max-width: none;
+    font: 400 18px/1 var(--titulos);
+}
+
+.tecla.aceptar span {
+    background: var(--hueso);
+    color: var(--telon);
+}
+
+.con-teclado {
+    padding-bottom: var(--teclado);
+}
+
+.con-teclado .sala {
+    min-height: calc(100vh - var(--teclado));
+    min-height: calc(100dvh - var(--teclado));
+}
+
+/* La tecla principal del teclado ya hace lo mismo que el botón */
+.con-teclado #start-btn,
+.con-teclado .footer {
+    display: none;
+}
+
+@media (max-height: 700px) {
+    #teclado {
+        --alto-tecla: 46px;
     }
 }
 
+@media (max-height: 480px) {
+    #teclado {
+        --alto-tecla: 38px;
+        padding-top: 3px;
+        padding-bottom: 3px;
+    }
+
+    .tecla {
+        font-size: 20px;
+    }
+}
+
+/* Poco alto libre, por el teclado o por una pantalla baja (lo mide teclado.js) */
+.bajo .sala {
+    padding-top: 8px;
+    padding-bottom: 10px;
+}
+
+.bajo[data-fase="pedir"] .marca,
+.bajo[data-fase="saliendo"] .marca,
+.bajo .footer {
+    display: none;
+}
+
+.bajo .ritual {
+    gap: 8px;
+}
+
+.bajo .rotulo {
+    padding-bottom: 2px;
+    font-size: 16px;
+}
+
+.bajo .campo input {
+    height: 46px;
+}
+
+.bajo .boton {
+    height: 48px;
+}
+
+.bajo .estado {
+    min-height: 48px;
+    padding-top: 4px;
+}
+
 /* Celular acostado */
-@media (max-height: 560px) and (min-width: 640px) {
-    .sala {
+@media (min-width: 640px) {
+    .bajo .sala {
         max-width: 880px;
     }
 
-    [data-fase="pedir"] .sala,
-    [data-fase="saliendo"] .sala {
+    .bajo[data-fase="pedir"] .sala,
+    .bajo[data-fase="saliendo"] .sala {
         flex-direction: row;
         align-items: center;
         gap: 28px;
     }
 
-    [data-fase="pedir"] .esfera,
-    [data-fase="saliendo"] .esfera {
+    .bajo[data-fase="pedir"] .esfera,
+    .bajo[data-fase="saliendo"] .esfera {
         align-self: stretch;
         flex-basis: 0;
     }
 
-    .ritual {
+    .bajo .ritual {
         flex: 1.2 1 0;
     }
 }

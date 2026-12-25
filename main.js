@@ -166,6 +166,13 @@ otra.addEventListener("click", () => {
     document.body.dataset.fase = "pedir";
 });
 
+/* ---------- Teclado en pantalla ---------- */
+
+teclado.conectar(petition, { accion: "Siguiente", alAceptar: () => question.focus(), signos: [",", "."] });
+teclado.conectar(question, { accion: "Revelar", alAceptar: responder, signos: ["¿", "?"] });
+// Con el truco activo no se resaltan las teclas: mostrarían la respuesta
+teclado.discreto = () => document.activeElement === petition && leerPeticion(petition.value).activo;
+
 /* ---------- Tutorial ---------- */
 
 // Se abre solo la primera vez, y después con 3 toques seguidos al logo
